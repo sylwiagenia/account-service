@@ -17,12 +17,12 @@ public class AccountService {
     }
 
     public  Account createAccount(){
-        Account account  =  new Account();
+        Account account  =  Account.newAccount();
         accountRepository.save(account);
         return  account;
     }
 
-    public Account getAccount(UUID id){
+    private Account getAccount(UUID id){
         return accountRepository.findById(id).orElseThrow(()->new IllegalArgumentException("No account of id:"+ id));
     }
 
