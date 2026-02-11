@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,6 +26,9 @@ class AccountServiceTest {
 
     @Mock
     AccountRepository accountRepository;
+
+    @Mock
+    DataSource dataSource;
 
     @InjectMocks
     AccountService accountService;
