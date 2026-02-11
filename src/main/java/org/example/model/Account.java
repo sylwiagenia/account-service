@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public class Account {
-
+    @Getter
     private final UUID id;
     private  BigDecimal balance;
 

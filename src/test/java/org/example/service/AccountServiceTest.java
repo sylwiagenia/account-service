@@ -13,6 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verify;
@@ -80,5 +82,60 @@ public void createAccount_successful(){
 
     }
 
+
+    @Test
+    public void transfer_concurrently() throws InterruptedException {
+
+        UUID idFrom = UUID.randomUUID();
+        UUID idTo = UUID.randomUUID();
+        Account accountFrom  = Account.restore(idFrom, BigDecimal.valueOf(1000));
+        Account accountTo  = Account.restore(idTo, BigDecimal.valueOf(1000));
+
+        when(accountRepository.findById(idFrom)).thenReturn(Optional.of(accountFrom));
+        when(accountRepository.findById(idTo)).thenReturn(Optional.of(accountTo));
+
+        var threadsNb = 10;
+        var start =new CountDownLatch(1);
+        var finish = new CountDownLatch(threadsNb);
+
+        var executorsFrom = Executors.newFixedThreadPool(threadsNb/2);
+        var executorsTo = Executors.newFixedThreadPool(threadsNb/2);
+
+
+        for(int i=0; i<threadsNb/2; i++){
+            executorsFrom.submit(()-> {
+                try {
+                    start.await();
+                    accountService.transfer(idFrom, idTo, BigDecimal.TEN);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                finally {
+                    finish.countDown();
+                }
+            });
+        }
+
+        for(int i=0; i<threadsNb/2; i++){
+            executorsTo.submit(()-> {
+                try {
+                    start.await();
+                    accountService.transfer(idTo, idFrom, BigDecimal.TEN);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                finally {
+                    finish.countDown();
+                }
+            });
+        }
+
+        start.countDown();
+        finish.await();
+
+
+        assertEquals(BigDecimal.valueOf(1000), accountTo.getBalance());
+        assertEquals(BigDecimal.valueOf(1000), accountFrom.getBalance());
+    }
 
 }
